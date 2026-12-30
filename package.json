@@ -2,7 +2,7 @@
   "name": "diablo-ai",
   "version": "1.0.0",
   "private": true,
-  "description": "DIABLO AI short-reply website powered by Zaka Standard",
+  "description": "DIABLO AI short-reply website powered by Google Gemini",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=18" },
