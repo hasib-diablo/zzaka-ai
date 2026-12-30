@@ -5,9 +5,9 @@ const path = require("path");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const API_KEY = process.env.OPENAI_API_KEY;
-const API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
+const API_KEY = process.env.GEMINI_API_KEY;
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`;
 
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -22,15 +22,15 @@ app.use("/api/chat", rateLimit({
   message: { error: "Too many requests. Please wait a minute and try again." }
 }));
 
-const SYSTEM_PROMPT = `You are DIABLO AI, a helpful, friendly, concise assistant. Reply naturally in the same language as the user (Bangla, Banglish, English, or Hindi). Keep ordinary answers short, usually 1–3 sentences. Be accurate, respectful, and safe.`;
+const SYSTEM_PROMPT = "You are DIABLO AI, a helpful, friendly, concise assistant. Reply naturally in the same language as the user (Bangla, Banglish, English, or Hindi). Keep ordinary answers short, usually 1–3 sentences. Be accurate, respectful, and safe.";
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, app: "DIABLO AI", provider: "OpenAI", model: MODEL, configured: Boolean(API_KEY) });
+  res.json({ ok: true, app: "DIABLO AI", provider: "Google Gemini", model: MODEL, configured: Boolean(API_KEY) });
 });
 
 app.post("/api/chat", async (req, res) => {
   if (!API_KEY) {
-    return res.status(503).json({ error: "OPENAI_API_KEY is missing. Add it in Render → Environment." });
+    return res.status(503).json({ error: "GEMINI_API_KEY is missing. Add it in Render → Environment." });
   }
 
   const messages = req.body && req.body.messages;
@@ -38,7 +38,7 @@ app.post("/api/chat", async (req, res) => {
     return res.status(400).json({ error: "Send between 1 and 12 chat messages." });
   }
 
-  const safeMessages = [];
+  const contents = [];
   for (const item of messages) {
     if (!item || !["user", "assistant"].includes(item.role) || typeof item.content !== "string") {
       return res.status(400).json({ error: "Invalid message format." });
@@ -47,8 +47,15 @@ app.post("/api/chat", async (req, res) => {
     if (!content || content.length > 3000) {
       return res.status(400).json({ error: "Each message must be 1–3000 characters." });
     }
-    safeMessages.push({ role: item.role, content });
+    const role = item.role === "assistant" ? "model" : "user";
+    // Gemini expects alternating user/model turns. Merge consecutive messages with the same role.
+    const last = contents[contents.length - 1];
+    if (last && last.role === role) last.parts[0].text += "\n" + content;
+    else contents.push({ role, parts: [{ text: content }] });
   }
+
+  while (contents.length && contents[0].role !== "user") contents.shift();
+  if (!contents.length) return res.status(400).json({ error: "A user message is required." });
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
@@ -56,15 +63,13 @@ app.post("/api/chat", async (req, res) => {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${API_KEY}`,
+        "x-goog-api-key": API_KEY,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: MODEL,
-        messages: [{ role: "system", content: SYSTEM_PROMPT }, ...safeMessages],
-        max_tokens: 180,
-        temperature: 0.7,
-        stream: false
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents,
+        generationConfig: { maxOutputTokens: 180, temperature: 0.7 }
       }),
       signal: controller.signal
     });
@@ -72,37 +77,37 @@ app.post("/api/chat", async (req, res) => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const apiError = data.error || {};
-      const code = apiError.code || apiError.type || "UNKNOWN";
       const detail = apiError.message || "No error message returned";
-      console.error("OpenAI API failure:", JSON.stringify({
-        status: response.status,
-        code,
-        message: detail,
-        requestId: response.headers.get("x-request-id")
+      const status = response.status;
+      console.error("Gemini API failure:", JSON.stringify({
+        status, statusText: apiError.status, message: detail,
+        model: MODEL, requestId: response.headers.get("x-goog-request-id")
       }));
 
-      let message = "OpenAI API request failed. Check Render logs for details.";
-      if (response.status === 401) message = "OpenAI rejected the API key (401). Check that OPENAI_API_KEY is correct and active.";
-      else if (response.status === 403) message = "OpenAI access denied (403). Check project permissions and model access.";
-      else if (response.status === 429 && (code === "insufficient_quota" || /quota|billing/i.test(detail))) message = "OpenAI API quota/billing limit reached. Check API billing and usage limits in your OpenAI Platform account.";
-      else if (response.status === 429) message = "OpenAI rate limit reached. Wait a moment and try again.";
-      else if (response.status === 404) message = "The selected OpenAI model was not found or is unavailable to this project. Check OPENAI_MODEL.";
-      if (code !== "UNKNOWN") message += ` [${code}]`;
-      return res.status(502).json({ error: message });
+      let message = "Gemini API request failed. Check Render logs for details.";
+      if (status === 400) message = "Gemini rejected the request (400). Check the model and request format.";
+      else if (status === 401) message = "Gemini rejected the API key (401). Check that GEMINI_API_KEY is correct and active.";
+      else if (status === 403) message = "Gemini access denied (403). Check AI Studio project eligibility, Gemini API key restrictions and model access.";
+      else if (status === 404) message = "Gemini model not found (404). Check GEMINI_MODEL in Render.";
+      else if (status === 429) message = "Gemini rate limit or quota reached (429). Check your AI Studio usage limits and try again later.";
+      else if (status === 503) message = "Gemini is temporarily overloaded (503). Please try again shortly.";
+      return res.status(502).json({ error: `${message} [${apiError.status || status}]` });
     }
 
-    const reply = data.choices?.[0]?.message?.content;
-    if (typeof reply !== "string" || !reply.trim()) {
-      console.error("OpenAI returned no chat text:", JSON.stringify({ model: MODEL, responseKeys: Object.keys(data) }));
-      return res.status(502).json({ error: "OpenAI returned an empty reply. Please try again." });
+    const reply = data.candidates?.[0]?.content?.parts
+      ?.map(part => typeof part.text === "string" ? part.text : "")
+      .join("").trim();
+    if (!reply) {
+      console.error("Gemini returned no text:", JSON.stringify({ model: MODEL, promptFeedback: data.promptFeedback }));
+      return res.status(502).json({ error: "Gemini returned an empty reply. Please try again." });
     }
-    res.json({ reply: reply.trim(), model: MODEL });
+    res.json({ reply, model: MODEL });
   } catch (err) {
-    console.error("Chat request failed:", err.name, err.message);
+    console.error("Gemini request failed:", err.name, err.message);
     res.status(502).json({
       error: err.name === "AbortError"
-        ? "OpenAI did not respond within 30 seconds. Please try again."
-        : "Could not connect to OpenAI. Check the service status and try again."
+        ? "Gemini did not respond within 30 seconds. Please try again."
+        : "Could not connect to Gemini. Check the service status and try again."
     });
   } finally {
     clearTimeout(timeout);
@@ -110,4 +115,4 @@ app.post("/api/chat", async (req, res) => {
 });
 
 app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
-app.listen(PORT, "0.0.0.0", () => console.log(`DIABLO AI running on port ${PORT} using OpenAI model ${MODEL}`));
+app.listen(PORT, "0.0.0.0", () => console.log(`DIABLO AI running on port ${PORT} using Gemini model ${MODEL}`));
