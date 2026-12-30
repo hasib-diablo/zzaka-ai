@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#08090d">
-  <meta name="description" content="DIABLO AI — short, natural replies powered by Zaka Standard.">
-  <title>DIABLO AI — Short Reply Assistant</title>
+  <meta name="description" content="DIABLO AI — an intelligent assistant and project builder powered by Google Gemini.">
+  <title>DIABLO AI — Assistant & Builder</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -16,34 +16,56 @@
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="/" aria-label="DIABLO AI home"><span class="brand-mark">D</span><span>DIABLO<span class="brand-ai"> AI</span></span></a>
-      <div class="model-pill"><i></i> ZAKA STANDARD</div>
+      <div class="model-pill"><i></i> GEMINI POWERED</div>
     </header>
     <section class="hero">
-      <div class="eyebrow"><span class="spark">✦</span> YOUR PERSONAL REPLY ASSISTANT</div>
-      <h1>Say it <span>better.</span><br>Keep it short.</h1>
-      <p class="subtitle">Natural replies for real conversations. Just tell DIABLO what you need.</p>
+      <div class="eyebrow"><span class="spark">✦</span> YOUR AI. YOUR IDEAS. BUILT.</div>
+      <h1>Think it.<br><span>Build it.</span></h1>
+      <p class="subtitle">Chat naturally or turn your idea into a downloadable project.</p>
     </section>
-    <section class="chat-card" aria-label="DIABLO AI chat">
+    <nav class="mode-tabs" aria-label="DIABLO modes">
+      <button class="mode-tab active" type="button" data-mode="chat">✦ AI Chat</button>
+      <button class="mode-tab" type="button" data-mode="build">⌘ AI Builder</button>
+    </nav>
+    <section class="chat-card" id="chatPanel" aria-label="DIABLO AI chat">
       <div class="chat-head">
         <div class="bot-avatar">D</div>
-        <div class="bot-meta"><strong>DIABLO AI</strong><small><span class="online-dot"></span> Online · Short reply mode</small></div>
+        <div class="bot-meta"><strong>DIABLO AI</strong><small><span class="online-dot"></span> Online · Assistant mode</small></div>
         <button class="clear-btn" id="clearBtn" type="button" title="Clear chat">↻ <span>New chat</span></button>
       </div>
       <div class="messages" id="messages" aria-live="polite">
-        <div class="message assistant"><div class="bubble">Yo! 👋 Send me a message or tell me what someone said. I’ll make a short, natural reply for you.</div></div>
+        <div class="message assistant"><div class="bubble">Yo! 👋 Ask me anything, or switch to AI Builder to create a project ZIP.</div></div>
       </div>
       <div class="quick-prompts">
         <button type="button" data-prompt="Reply to: Hey, what's up?">Casual reply</button>
-        <button type="button" data-prompt="Reply politely: Sorry, I was busy and couldn't reply.">Polite reply</button>
-        <button type="button" data-prompt="Give me a funny short reply to: You are always late 😂">Funny reply</button>
+        <button type="button" data-prompt="Explain this simply:">Explain simply</button>
+        <button type="button" data-prompt="Write a clean website landing page plan for">Website idea</button>
       </div>
       <form id="chatForm" class="composer">
-        <textarea id="prompt" rows="1" maxlength="3000" placeholder="Type a message or paste a chat..." aria-label="Your message" required></textarea>
+        <textarea id="prompt" rows="1" maxlength="3000" placeholder="Ask DIABLO anything..." aria-label="Your message" required></textarea>
         <button class="send-btn" id="sendBtn" type="submit" aria-label="Send message"><span>➤</span></button>
       </form>
-      <div class="footnote">DIABLO AI can make mistakes. Check replies before sending.</div>
+      <div class="footnote">DIABLO AI can make mistakes. Check replies before using them.</div>
     </section>
-    <footer>BUILT FOR QUICK CONVERSATIONS <span>✦</span> DIABLO</footer>
+    <section class="chat-card builder-card" id="builderPanel" hidden>
+      <div class="builder-heading"><div><span class="eyebrow">DIABLO PROJECT STUDIO</span><h2>What should I build?</h2><p>Describe your idea. DIABLO will generate the source files and package them into a ZIP.</p></div><div class="builder-symbol">⌘</div></div>
+      <form id="buildForm">
+        <label for="projectType">PROJECT TYPE</label>
+        <select id="projectType">
+          <option value="website">Website (HTML / CSS / JS)</option>
+          <option value="webapp">Web app</option>
+          <option value="android">Android Studio project</option>
+          <option value="python">Python project / bot</option>
+          <option value="node">Node.js app / API</option>
+        </select>
+        <label for="buildPrompt">YOUR PROJECT IDEA</label>
+        <textarea id="buildPrompt" class="build-prompt" rows="6" maxlength="5000" placeholder="Example: Build a responsive dark admin dashboard with login screen, sidebar, user cards and live status panel..." required></textarea>
+        <button class="build-btn" id="buildBtn" type="submit">✦ Generate project ZIP</button>
+      </form>
+      <div class="build-status" id="buildStatus" role="status">Generated files are packaged as a ZIP. Android APK compilation is a separate build step.</div>
+      <div class="footnote">Do not include passwords, API keys or other secrets in your project prompt.</div>
+    </section>
+    <footer>BUILT FOR CREATORS <span>✦</span> DIABLO</footer>
   </main>
   <script src="/app.js"></script>
 </body>
