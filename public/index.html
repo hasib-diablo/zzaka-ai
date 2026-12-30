@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08090d">
+  <meta name="description" content="DIABLO AI — short, natural replies powered by Zaka Standard.">
+  <title>DIABLO AI — Short Reply Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="DIABLO AI home"><span class="brand-mark">D</span><span>DIABLO<span class="brand-ai"> AI</span></span></a>
+      <div class="model-pill"><i></i> ZAKA STANDARD</div>
+    </header>
+    <section class="hero">
+      <div class="eyebrow"><span class="spark">✦</span> YOUR PERSONAL REPLY ASSISTANT</div>
+      <h1>Say it <span>better.</span><br>Keep it short.</h1>
+      <p class="subtitle">Natural replies for real conversations. Just tell DIABLO what you need.</p>
+    </section>
+    <section class="chat-card" aria-label="DIABLO AI chat">
+      <div class="chat-head">
+        <div class="bot-avatar">D</div>
+        <div class="bot-meta"><strong>DIABLO AI</strong><small><span class="online-dot"></span> Online · Short reply mode</small></div>
+        <button class="clear-btn" id="clearBtn" type="button" title="Clear chat">↻ <span>New chat</span></button>
+      </div>
+      <div class="messages" id="messages" aria-live="polite">
+        <div class="message assistant"><div class="bubble">Yo! 👋 Send me a message or tell me what someone said. I’ll make a short, natural reply for you.</div></div>
+      </div>
+      <div class="quick-prompts">
+        <button type="button" data-prompt="Reply to: Hey, what's up?">Casual reply</button>
+        <button type="button" data-prompt="Reply politely: Sorry, I was busy and couldn't reply.">Polite reply</button>
+        <button type="button" data-prompt="Give me a funny short reply to: You are always late 😂">Funny reply</button>
+      </div>
+      <form id="chatForm" class="composer">
+        <textarea id="prompt" rows="1" maxlength="3000" placeholder="Type a message or paste a chat..." aria-label="Your message" required></textarea>
+        <button class="send-btn" id="sendBtn" type="submit" aria-label="Send message"><span>➤</span></button>
+      </form>
+      <div class="footnote">DIABLO AI can make mistakes. Check replies before sending.</div>
+    </section>
+    <footer>BUILT FOR QUICK CONVERSATIONS <span>✦</span> DIABLO</footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
