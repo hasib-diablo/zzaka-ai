@@ -5,9 +5,9 @@ const path = require("path");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const API_KEY = process.env.ZAKA_API_KEY;
-const API_URL = "https://zaka.la/v1/chat/completions";
-const MODEL = "zaka-standard";
+const API_KEY = process.env.OPENAI_API_KEY;
+const API_URL = "https://api.openai.com/v1/chat/completions";
+const MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
 
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -22,15 +22,15 @@ app.use("/api/chat", rateLimit({
   message: { error: "Too many requests. Please wait a minute and try again." }
 }));
 
-const SYSTEM_PROMPT = `You are DIABLO AI, a helpful, friendly, concise assistant. Reply naturally in the same language as the user (Bangla, Banglish, English, or Hindi). Keep ordinary answers short, usually 1–3 sentences. Be accurate, respectful, and safe. Never claim to bypass rules, quotas, or technical restrictions.`;
+const SYSTEM_PROMPT = `You are DIABLO AI, a helpful, friendly, concise assistant. Reply naturally in the same language as the user (Bangla, Banglish, English, or Hindi). Keep ordinary answers short, usually 1–3 sentences. Be accurate, respectful, and safe.`;
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, app: "DIABLO AI", model: MODEL, configured: Boolean(API_KEY) });
+  res.json({ ok: true, app: "DIABLO AI", provider: "OpenAI", model: MODEL, configured: Boolean(API_KEY) });
 });
 
 app.post("/api/chat", async (req, res) => {
   if (!API_KEY) {
-    return res.status(503).json({ error: "ZAKA_API_KEY is missing. Add it in Render → Environment." });
+    return res.status(503).json({ error: "OPENAI_API_KEY is missing. Add it in Render → Environment." });
   }
 
   const messages = req.body && req.body.messages;
@@ -73,35 +73,36 @@ app.post("/api/chat", async (req, res) => {
     if (!response.ok) {
       const apiError = data.error || {};
       const code = apiError.code || apiError.type || "UNKNOWN";
-      const ref = (apiError.message || "").match(/Ref:\\s*([A-Za-z0-9]+)/)?.[1];
-      console.error("Zaka API failure:", JSON.stringify({
+      const detail = apiError.message || "No error message returned";
+      console.error("OpenAI API failure:", JSON.stringify({
         status: response.status,
         code,
-        ref,
-        message: apiError.message || "No error message returned"
+        message: detail,
+        requestId: response.headers.get("x-request-id")
       }));
 
-      let message = "Zaka API request failed. Check Render logs for the exact error.";
-      if (response.status === 401) message = "Zaka rejected the API key (401). Create a new active key and update Render → ZAKA_API_KEY.";
-      else if (response.status === 403) message = "Zaka access denied (403). Check wallet balance, zaka-standard model permission, and the key's IP restrictions.";
-      else if (response.status === 429) message = "Zaka rate limit reached (429). Wait a little and try again.";
-      else if (response.status === 502 || response.status === 503) message = "Zaka has no available route for this model right now. Check model availability in your Zaka dashboard and try again.";
-      if (code !== "UNKNOWN") message += ` [${code}${ref ? ` / Ref: ${ref}` : ""}]`;
+      let message = "OpenAI API request failed. Check Render logs for details.";
+      if (response.status === 401) message = "OpenAI rejected the API key (401). Check that OPENAI_API_KEY is correct and active.";
+      else if (response.status === 403) message = "OpenAI access denied (403). Check project permissions and model access.";
+      else if (response.status === 429 && (code === "insufficient_quota" || /quota|billing/i.test(detail))) message = "OpenAI API quota/billing limit reached. Check API billing and usage limits in your OpenAI Platform account.";
+      else if (response.status === 429) message = "OpenAI rate limit reached. Wait a moment and try again.";
+      else if (response.status === 404) message = "The selected OpenAI model was not found or is unavailable to this project. Check OPENAI_MODEL.";
+      if (code !== "UNKNOWN") message += ` [${code}]`;
       return res.status(502).json({ error: message });
     }
 
     const reply = data.choices?.[0]?.message?.content;
     if (typeof reply !== "string" || !reply.trim()) {
-      console.error("Zaka returned no chat text:", JSON.stringify({ model: MODEL, responseKeys: Object.keys(data) }));
-      return res.status(502).json({ error: "Zaka returned an empty reply. Please try again." });
+      console.error("OpenAI returned no chat text:", JSON.stringify({ model: MODEL, responseKeys: Object.keys(data) }));
+      return res.status(502).json({ error: "OpenAI returned an empty reply. Please try again." });
     }
     res.json({ reply: reply.trim(), model: MODEL });
   } catch (err) {
     console.error("Chat request failed:", err.name, err.message);
     res.status(502).json({
       error: err.name === "AbortError"
-        ? "Zaka did not respond within 30 seconds. Please try again."
-        : "Could not connect to Zaka. Check the service status and try again."
+        ? "OpenAI did not respond within 30 seconds. Please try again."
+        : "Could not connect to OpenAI. Check the service status and try again."
     });
   } finally {
     clearTimeout(timeout);
@@ -109,4 +110,4 @@ app.post("/api/chat", async (req, res) => {
 });
 
 app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
-app.listen(PORT, "0.0.0.0", () => console.log(`DIABLO AI running on port ${PORT}`));
+app.listen(PORT, "0.0.0.0", () => console.log(`DIABLO AI running on port ${PORT} using OpenAI model ${MODEL}`));
