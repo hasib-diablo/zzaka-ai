@@ -1,6 +1,6 @@
 # DIABLO AI
 
-A responsive short-reply chat website powered by Zaka's OpenAI-compatible Chat Completions API and the `zaka-standard` model.
+A responsive short-reply chat website powered by the OpenAI API.
 
 ## Features
 - Short, natural replies in Bangla, English, Hindi and Banglish
@@ -12,31 +12,30 @@ A responsive short-reply chat website powered by Zaka's OpenAI-compatible Chat C
 
 ## Requirements
 - Node.js 18 or newer
-- A Zaka API key with access/quota for `zaka-standard`
+- An active OpenAI API key and API billing/quota for the selected model
 
 ## Run locally
 1. Install packages: `npm install`
-2. Set the environment variable `ZAKA_API_KEY` to your newly generated Zaka key.
-3. Start: `npm start`
-4. Open `http://localhost:3000`.
+2. Set `OPENAI_API_KEY` to your OpenAI API key.
+3. Optional: set `OPENAI_MODEL` (defaults to `gpt-4.1-mini`).
+4. Start: `npm start`
+5. Open `http://localhost:3000`.
 
-Do not commit `.env` or paste your API key into frontend files.
+Never commit `.env` or paste your API key into frontend files.
 
 ## Deploy on Render
-1. Push this repository to GitHub (already done).
-2. In Render, create **New + → Web Service** and connect this repository.
-3. Runtime: **Node**; Build command: `npm install`; Start command: `npm start`.
-4. Add environment variable `ZAKA_API_KEY` with your newly generated Zaka API key.
-5. Deploy. Your site will be available at the Render URL.
-
-You can also use the included `render.yaml` Blueprint. Add `ZAKA_API_KEY` in the Render dashboard when prompted.
+1. Open your Render Web Service connected to this repository.
+2. Go to **Environment**.
+3. Add `OPENAI_API_KEY` with your own OpenAI API key. Do not add it to GitHub.
+4. Optional: add `OPENAI_MODEL` = `gpt-4.1-mini`.
+5. Remove the old `ZAKA_API_KEY` variable so there is no confusion.
+6. Save changes and deploy the latest commit.
 
 ## API
 - `GET /api/health` — health and configuration status (does not reveal the key)
 - `POST /api/chat` — accepts `{ "messages": [{"role":"user","content":"Hello"}] }`
 
 ## Notes
-- The server sends requests to `https://zaka.la/v1/chat/completions` with model `zaka-standard`.
-- The browser does not call Zaka directly, so the API key is not exposed in page source or browser request headers.
-- The in-memory rate limit resets when the service restarts and is not a complete abuse-prevention system. For a public multi-user launch, consider persistent rate limiting, authentication, usage limits and monitoring.
-- Zaka usage may incur charges according to your account's plan and quota.
+- The server sends requests to `https://api.openai.com/v1/chat/completions`.
+- The browser never receives the API key.
+- ChatGPT subscriptions and API billing are separate. API calls are billed to the organization/project that owns the key; check API billing and available credits in the OpenAI Platform dashboard.
