@@ -17,7 +17,7 @@ A responsive short-reply chat website powered by the Google Gemini API.
 ## Run locally
 1. Install packages: `npm install`
 2. Set `GEMINI_API_KEY` to your Google AI Studio API key.
-3. Optional: set `GEMINI_MODEL` (defaults to `gemini-3.8-flash`).
+3. Optional: set `GEMINI_MODEL` (defaults to `gemini-3.5-flash-lite`).
 4. Start: `npm start`
 5. Open `http://localhost:3000`.
 
@@ -27,7 +27,7 @@ Never commit `.env` or paste your API key into frontend files.
 1. Open your Render Web Service connected to this repository.
 2. Go to **Environment**.
 3. Add `GEMINI_API_KEY` with your key from Google AI Studio. Do not add it to GitHub.
-4. Set `GEMINI_MODEL` = `gemini-3.8-flash` (or another model enabled for your project).
+4. Set `GEMINI_MODEL` = `gemini-3.5-flash-lite` (or another model enabled for your project).
 5. Remove the old `OPENAI_API_KEY`, `OPENAI_MODEL`, and `ZAKA_API_KEY` variables.
 6. Save changes and deploy the latest commit.
 
