@@ -7,5 +7,7 @@ services:
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
-      - key: ZAKA_API_KEY
+      - key: OPENAI_API_KEY
         sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4.1-mini
